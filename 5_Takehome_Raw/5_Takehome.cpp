@@ -1,5 +1,4 @@
 // 5_Takehome.cpp : This file contains the 'main' function. Program execution begins and ends there.
-//
 
 #include <iostream>
 #include "BingoCard.h"
@@ -13,17 +12,11 @@ void checkAndPrint(BingoCard* input) {
      */
 
     // print board win state
-    cout << (input->checkBingo()) ? "Bingo\n" : "Not Bingo\n";
+    string res {(input->checkBingo()) ? "Bingo\n" : "Not Bingo\n"};
+    cout << res;
 
     // print board
-    for (const auto& row : *(input->getBoard()))
-    {
-        for (const auto& col : *(row))
-        {
-            cout << col << " ";
-        }
-        cout << "\n";
-    }
+    cout << input->toString();
 
     // clear bingo board
     input->clearBoard();

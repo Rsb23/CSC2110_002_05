@@ -1,44 +1,76 @@
 #include "BingoCard.h"
 
-/* TODO: Set board_size equal to size
- *		 initialize board and marked with "new" vectors of vectors
- *		 use a for loop to put new vector<int> and new vector<bool> objects in board and marked
- *		 call fill()
- */
+
 BingoCard::BingoCard(int size) {
+	board_size = size;
+
+	board = new vector<vector<int>*>();
+	marked = new vector<vector<bool>*>();
+
+	for (int row {0}; row < size; row++){
+		board->push_back(new vector<int>(size, 0));
+		marked->push_back(new vector<bool>(size, false));
+	}
+
+	fill();
 }
 
-/* TODO: Print all the values in board in a board_size x board_size grid
- *		 using parentheses around numbers which have been called
- *		 check the output example on canvas as a guide for formatting
- *		 
- * HINT: using a stringstream object makes the formatting a bit easier
- */
+// HINT: using a stringstream object makes the formatting a bit easier
 string BingoCard::toString() {
+	string res {""};
+
+	for (int r {0}; r < board_size; r++){
+		for (int c {0}; c < board_size; c++){
+			bool isMarked {this->marked->at(r)->at(c)};
+			int num {this->board->at(r)->at(c)};
+			
+			if (isMarked){
+				res += "(" + to_string(num) + ") ";
+			}
+			else{
+				res += to_string(num) + " ";
+			}
+		}
+
+		res += "\n";
+	}
+
+	return res;
 }
 
-/* TODO: cout which number is being called
- *		 then loop through the board to 
- *		 check for that value, and mark it off
- *       if found on marked.
- */
 void BingoCard::call(int num) {
+	for (int r {0}; r < board_size; r++){
+		for (int c {0}; c < board_size; c++){
+			int currNum {this->board->at(r)->at(c)};
+
+			if (currNum == num) this->marked->at(r)->at(c) = true;
+		}
+	}
 }
 
-/* TODO: loop through the board, setting all marked
- *       values to false 
- */
 void BingoCard::clearBoard() {
+	for (int r {0}; r < board_size; r++){
+		for (int c {0}; c < board_size; c++){
+			this->marked->at(r)->at(c) = false;
+		}
+	}
 }
 
 /* HINT: Use fill as a template for looping through the board
- *		 You may also change out badRand for randomfunc if you
- *		 want to test code with actually randomly generated boards
- */
+*		 You may also change out badRand for randomfunc if you
+*		 want to test code with actually randomly generated boards
+*/
 void BingoCard::fill() {
 	vector<int> range{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15};
 	for (int col = 0; col < board_size; col++) {
 		random_shuffle(range.begin(), range.end(), badRand);
+		
+		// random_shuffle depreceated c++14, removed c++17
+		// using std::shuffle() instead which requires a RNG URBG function
+		// this is because the call uses a RNG 
+		//std::mt19937 rng(std::random_device{}());
+		//shuffle(range.begin(), range.end(), rng);
+
 		for (int row = 0; row < board_size; row++) {
 			board->at(row)->at(col) = range.at(row) + (15 * col);
 			marked->at(row)->at(col) = false;
@@ -46,30 +78,76 @@ void BingoCard::fill() {
 	}
 }
 
-/* TODO: Use loops to check if there are any vertical 
- *       (all values in a column marked) bingos.
- */
 bool BingoCard::checkVertical() {
+	// move across top row
+	// if one col in the top row is true, we check the rest of the col, iterating downward
+	// if even just one in that col we are iterating over is false, we break the inner loop
+	// at the end of the function, we should have a return false for the control path where the loop didn't find any 
+
+	for (int c {0}; c < board_size; c++){
+		if (!marked->at(0)->at(c)) continue;  // top row is false
+		else{  // top row is true, might indicate a col full of true
+			for (int r {1}; r < board_size; r++){  // we know first index is true, so we can skip it
+				if (!marked->at(r)->at(c)) break;  // any time we encounter a false, the whole col is bad
+				if (r == board_size - 1) return true;				
+			}
+		}
+	}
+
+	return false;
 }
 
-/* TODO: Use loops to check if there are any horizontal 
- *       (all values in a row marked) bingos.
- */
 bool BingoCard::checkHorizontal() {
+	// move across left col
+	// if one row in the top row is true, we check the rest of the row, iterating right
+	// if even just one in that row we are iterating over is false, we break the inner loop
+	// at the end of the function, we should have a return false for the control path where the loop didn't find any 
+
+	for (int r {0}; r < board_size; r++){
+		if (!marked->at(r)->at(0)) continue;  // left col is false
+		else{  // left col is true, might indicate a row full of true
+			for (int c {1}; c < board_size; c++){
+				if (!marked->at(r)->at(c)) break;
+				if (c == board_size - 1) return true;
+			}
+		}
+	}
+
+	return false;
 }
 
-/* TODO: Use loops to check if there is a bingo on
- *       either of the two main diagonals.
- */
 bool BingoCard::checkDiagonal() {
+	// for each of the following two cases, we check corners before looping for a small optimization
+	// if either corner is false, we can skip the loops for that diagonal
+
+	// check top left -> bottom right by checking corners, if both corners are true, iterate incrementally by one
+	// then check top right -> bottom left, if both corners are true, iterate 
+
+	// checking top left -> bottom right
+	if (marked->at(0)->at(0) && marked->at(board_size - 1)->at(board_size - 1)){  // checking corners
+		for (int i {0}; i < board_size; i++){
+			if (!marked->at(i)->at(i)) break;
+			if (i == board_size - 1) return true;
+		}
+	}
+
+	bool valid {true};  // used to break out of outer loop if invalid found
+
+	// checking top right -> bottom left
+	if (marked->at(0)->at(board_size - 1) && marked->at(board_size - 1)->at(0)){  // checking corners
+		for (int r {0}; r < board_size; r++){
+			for (int c {board_size - 1}; c >= 0; c--){
+				if (!marked->at(r)->at(c)) break;
+				if (c == board_size - 1) return true;
+			}
+		}
+	}
+
+	return false;
 }
 
-/* TODO: Call checkVertical, checkHorizontal, and checkDiagonal
- *       to search for bingos on the card. Remember that this should
- *       return true if ANY of them are true, and false if ALL of them
- *       are false.
- */
 bool BingoCard::checkBingo() {
+	return (checkVertical() || checkHorizontal() || checkDiagonal());
 }
 
 //Do not touch these two functions.
